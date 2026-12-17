@@ -1,0 +1,245 @@
+// ============================================
+//   HOTEL RESERVATION SYSTEM (Simple Version)
+// ============================================
+#include <iostream>
+#include <string>
+using namespace std;
+
+const int TOTAL_ROOMS = 10;
+
+// ---------- STRUCTURE: groups all info of ONE room ----------
+struct Room {
+    int number;       // room number (101, 102, ...)
+    int type;         // 1 = Single, 2 = Double, 3 = Suite
+    double price;     // price per night
+    bool booked;      // true = booked, false = available
+    string guest;     // name of the guest
+    int nights;       // number of nights
+};
+
+// Totals for the whole hotel
+double totalIncome = 0;
+int totalCheckouts = 0;
+
+// ---------- SWITCH: converts type number to a name ----------
+string getTypeName(int type) {
+    switch (type) {
+        case 1:  return "Single";
+        case 2:  return "Double";
+        case 3:  return "Suite";
+        default: return "Unknown";
+    }
+}
+
+// ---------- FOR LOOP: fills the ARRAY of rooms ----------
+void setupRooms(Room rooms[]) {
+    for (int i = 0; i < TOTAL_ROOMS; i++) {
+        rooms[i].number = 101 + i;
+        rooms[i].type = (i % 3) + 1;          // repeats 1, 2, 3
+        rooms[i].booked = false;
+        rooms[i].guest = "";
+        rooms[i].nights = 0;
+
+        // price depends on room type
+        if (rooms[i].type == 1) {
+            rooms[i].price = 50;
+        } else if (rooms[i].type == 2) {
+            rooms[i].price = 80;
+        } else {
+            rooms[i].price = 120;
+        }
+    }
+}
+
+// ---------- WHILE LOOP: password with 3 attempts ----------
+bool login() {
+    string password;
+    int attempts = 0;
+
+    while (attempts < 3) {
+        cout << "Enter password: ";
+        cin >> password;
+
+        if (password == "admin123") {
+            cout << "Login successful!\n";
+            return true;
+        } else {
+            attempts++;
+            cout << "Wrong password!\n";
+        }
+    }
+    return false;       // 3 wrong attempts
+}
+
+// ---------- POINTER: returns the ADDRESS of a room ----------
+// If the room number is not found, it returns nullptr (means "nothing")
+Room* findRoom(Room rooms[], int number) {
+    for (int i = 0; i < TOTAL_ROOMS; i++) {
+        if (rooms[i].number == number) {
+            return &rooms[i];       // & gives the address of the room
+        }
+    }
+    return nullptr;
+}
+
+// ---------- Show all rooms ----------
+void showRooms(Room rooms[]) {
+    cout << "\nRoom\tType\tPrice\tStatus\n";
+    cout << "-------------------------------------\n";
+
+    for (int i = 0; i < TOTAL_ROOMS; i++) {
+        cout << rooms[i].number << "\t";
+        cout << getTypeName(rooms[i].type) << "\t";
+        cout << "$" << rooms[i].price << "\t";
+
+        if (rooms[i].booked) {
+            cout << "Booked by " << rooms[i].guest << endl;
+        } else {
+            cout << "Available" << endl;
+        }
+    }
+}
+
+// ---------- NESTED IF-ELSE: book a room ----------
+void bookRoom(Room rooms[]) {
+    int number;
+    int nights;
+
+    cout << "Enter room number: ";
+    cin >> number;
+
+    Room *room = findRoom(rooms, number);   // pointer to the room
+
+    if (room == nullptr) {
+        cout << "This room does not exist.\n";
+    } else {
+        if (room->booked == true) {
+            cout << "Sorry, this room is already booked.\n";
+        } else {
+            cout << "Enter guest name: ";
+            cin >> room->guest;
+
+            // DO-WHILE LOOP: keep asking until the input is valid
+            do {
+                cout << "Number of nights (1-30): ";
+                cin >> nights;
+            } while (nights < 1 || nights > 30);
+
+            room->nights = nights;
+            room->booked = true;
+            cout << "Room " << number << " booked successfully!\n";
+        }
+    }
+}
+
+// ---------- Check out and print the bill ----------
+void checkOut(Room rooms[]) {
+    int number;
+    cout << "Enter room number: ";
+    cin >> number;
+
+    Room *room = findRoom(rooms, number);
+
+    if (room == nullptr) {
+        cout << "This room does not exist.\n";
+    } else {
+        if (room->booked == false) {
+            cout << "This room is not booked.\n";
+        } else {
+            double bill = room->price * room->nights;
+            double discount = 0;
+
+            // NESTED IF-ELSE: discount for longer stays
+            if (room->nights >= 7) {
+                discount = bill * 0.20;         // 20% off
+            } else if (room->nights >= 3) {
+                discount = bill * 0.10;         // 10% off
+            }
+
+            double finalBill = bill - discount;
+
+            cout << "\n----- BILL -----\n";
+            cout << "Guest    : " << room->guest << endl;
+            cout << "Room     : " << room->number << endl;
+            cout << "Nights   : " << room->nights << endl;
+            cout << "Bill     : $" << bill << endl;
+            cout << "Discount : $" << discount << endl;
+            cout << "TOTAL    : $" << finalBill << endl;
+
+            totalIncome = totalIncome + finalBill;
+            totalCheckouts++;
+
+            // make the room empty again
+            room->booked = false;
+            room->guest = "";
+            room->nights = 0;
+        }
+    }
+}
+
+// ---------- Search a guest by name ----------
+void searchGuest(Room rooms[]) {
+    string name;
+    bool found = false;
+
+    cout << "Enter guest name: ";
+    cin >> name;
+
+    for (int i = 0; i < TOTAL_ROOMS; i++) {
+        if (rooms[i].booked == true && rooms[i].guest == name) {
+            cout << name << " is staying in room " << rooms[i].number << endl;
+            found = true;
+        }
+    }
+
+    if (found == false) {
+        cout << "Guest not found.\n";
+    }
+}
+
+// ---------- MAIN FUNCTION ----------
+int main() {
+    Room rooms[TOTAL_ROOMS];        // ARRAY of structures
+    setupRooms(rooms);
+
+    cout << "===== HOTEL RESERVATION SYSTEM =====\n";
+
+    if (login() == false) {
+        cout << "Too many wrong attempts. Program closed.\n";
+        return 0;
+    }
+
+    int choice;
+
+    // DO-WHILE LOOP: the menu repeats until the user selects 0
+    do {
+        cout << "\n------- MAIN MENU -------\n";
+        cout << "1. Show all rooms\n";
+        cout << "2. Book a room\n";
+        cout << "3. Check out\n";
+        cout << "4. Search guest\n";
+        cout << "5. Show total income\n";
+        cout << "0. Exit\n";
+        cout << "Enter choice: ";
+        cin >> choice;
+
+        // SWITCH: runs the function the user selected
+        switch (choice) {
+            case 1: showRooms(rooms);   break;
+            case 2: bookRoom(rooms);    break;
+            case 3: checkOut(rooms);    break;
+            case 4: searchGuest(rooms); break;
+            case 5:
+                cout << "Checkouts: " << totalCheckouts << endl;
+                cout << "Total income: $" << totalIncome << endl;
+                break;
+            case 0:
+                cout << "Goodbye!\n";
+                break;
+            default:
+                cout << "Invalid choice. Try again.\n";
+        }
+    } while (choice != 0);
+
+    return 0;
+}
